@@ -65,15 +65,27 @@ async function shareText(text,title){
  if(await copyText(text))alert('Đã sao chép. Mở Ghi chú và dán nội dung nhé.');
 }
 function splitForCopy(chapters,limit=300000){
- const parts=[];let current='';
- for(const c of chapters){let block=chapterText(c);
-  while(block.length){const room=limit-current.length;
-   if(block.length<=room){current+=block+'\n\n';block=''}
-   else if(room>0){let cut=block.lastIndexOf('\n',room);if(cut<room*.6)cut=room;current+=block.slice(0,cut)+'\n';parts.push(current);current='';block=block.slice(cut).replace(/^\n+/,'')}
-   else{parts.push(current);current=''}
+ const full=(chapters||[]).map(c=>chapterText(c)).join('\n\n');
+ const parts=[];let pos=0;
+ while(pos<full.length){
+  const maxEnd=Math.min(pos+limit,full.length);
+  if(maxEnd===full.length){parts.push(full.slice(pos));break}
+  const windowText=full.slice(pos,maxEnd);
+  let cut=windowText.lastIndexOf('\n');
+  if(cut<limit*.55){
+   const sentenceMatches=[...windowText.matchAll(/[.!?。！？…]["'”’）】』」]*[ \t]*(?:\n|$)/g)];
+   if(sentenceMatches.length)cut=sentenceMatches[sentenceMatches.length-1].index+sentenceMatches[sentenceMatches.length-1][0].length;
   }
+  if(cut<limit*.55){
+   const space=windowText.lastIndexOf(' ');
+   if(space>limit*.55)cut=space+1;
+  }
+  if(cut<=0)cut=windowText.length;
+  parts.push(full.slice(pos,pos+cut).replace(/\s+$/,''));
+  pos+=cut;
+  while(pos<full.length&&/^\s/.test(full[pos]))pos++;
  }
- if(current.trim())parts.push(current);return parts.length?parts:[''];
+ return parts.length?parts:[''];
 }
 function showCopyParts(chapters,title){
  const parts=splitForCopy(chapters);let modal=$('copyModal');
