@@ -55,19 +55,15 @@ function esc(s){return String(s).replace(/[&<>\"]/g,x=>({'&':'&amp;','<':'&lt;',
 async function exportEpub(b){
  try{
   if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');
-  const z=new JSZip();z.file('mimetype','application/epub+zip',{compression:'STORE'});
+  let z=new JSZip();z.file('mimetype','application/epub+zip',{compression:'STORE'});
   z.folder('META-INF').file('container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
-  const op=z.folder('OEBPS');let manifest='',spine='',nav='';
-  b.chapters.forEach((c,i)=>{const id='c'+i,fn=id+'.xhtml',body=(c.text||'').split(/\n\n+/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br/>')+'</p>').join('');op.file(fn,'<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+esc(c.title)+'</title></head><body><h1>'+esc(c.title)+'</h1>'+body+'</body></html>');manifest+='<item id="'+id+'" href="'+fn+'" media-type="application/xhtml+xml"/>';spine+='<itemref idref="'+id+'"/>';nav+='<li><a href="'+fn+'">'+esc(c.title)+'</a></li>'});
+  let op=z.folder('OEBPS'),manifest='',spine='',nav='';
+  b.chapters.forEach((c,i)=>{let id='c'+i,fn=id+'.xhtml',body=(c.text||'').split(/\n\n+/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br/>')+'</p>').join('');op.file(fn,'<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+esc(c.title)+'</title></head><body><h1>'+esc(c.title)+'</h1>'+body+'</body></html>');manifest+='<item id="'+id+'" href="'+fn+'" media-type="application/xhtml+xml"/>';spine+='<itemref idref="'+id+'"/>';nav+='<li><a href="'+fn+'">'+esc(c.title)+'</a></li>'});
   op.file('nav.xhtml','<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Mục lục</title></head><body><nav epub:type="toc"><h1>'+esc(b.title)+'</h1><ol>'+nav+'</ol></nav></body></html>');
   manifest+='<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>';
   op.file('content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:'+uid()+'</dc:identifier><dc:title>'+esc(b.title)+'</dc:title><dc:language>vi</dc:language></metadata><manifest>'+manifest+'</manifest><spine>'+spine+'</spine></package>');
-  const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip'});
-  const epubFile=new File([blob],safe(b.title)+'.epub',{type:'application/epub+zip'});
-  const url=URL.createObjectURL(epubFile);
-  const link=document.createElement('a');link.href=url;link.download=epubFile.name;link.style.display='none';document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60*60*1000);
- }catch(e){alert('Xuất EPUB bị lỗi: '+e.message)}
+  download(safe(b.title)+'.epub',await z.generateAsync({type:'blob'}));
+ }catch(e){alert('Xuất EPUB cần mạng để tải thư viện. '+e.message)}
 }
 function chapterText(c){return (c.title||'')+'\n\n'+(c.text||'')}
 async function copyText(text){
