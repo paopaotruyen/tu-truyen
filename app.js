@@ -65,8 +65,8 @@ async function exportEpub(b){
   const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip'});
   const epubFile=new File([blob],safe(b.title)+'.epub',{type:'application/epub+zip'});
   const url=URL.createObjectURL(epubFile);
-  const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.style.display='none';document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),30*60*1000);
+  const link=document.createElement('a');link.href=url;link.download=epubFile.name;link.style.display='none';document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60*60*1000);
  }catch(e){alert('Xuất EPUB bị lỗi: '+e.message)}
 }
 function chapterText(c){return (c.title||'')+'\n\n'+(c.text||'')}
