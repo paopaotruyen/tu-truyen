@@ -53,6 +53,48 @@ function exportBook(type){const b=getBook();if(!b)return;const all=b.chapters.ma
 async function exportDocx(b){try{if(!window.docx)await loadScript('https://unpkg.com/docx@8.5.0/build/index.umd.js');const {Document,Packer,Paragraph,TextRun,HeadingLevel}=docx;const children=[];b.chapters.forEach(c=>{children.push(new Paragraph({text:c.title,heading:HeadingLevel.HEADING_1}));c.text.split('\n').forEach(p=>children.push(new Paragraph({children:[new TextRun(p)]})))});download(safe(b.title)+'.docx',await Packer.toBlob(new Document({sections:[{children}]})))}catch(e){alert('Xuất DOCX cần mạng. '+e.message)}}
 function esc(s){return String(s).replace(/[&<>\"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[x]))}
 async function exportEpub(b){try{if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const z=new JSZip();z.file('mimetype','application/epub+zip',{compression:'STORE'});z.folder('META-INF').file('container.xml','<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');const op=z.folder('OEBPS');let manifest='',spine='',nav='';b.chapters.forEach((c,i)=>{const id='c'+i,fn=id+'.xhtml',body=c.text.split(/\n\n+/).map(p=>'<p>'+esc(p).replace(/\n/g,'<br/>')+'</p>').join('');op.file(fn,'<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+esc(c.title)+'</title></head><body><h1>'+esc(c.title)+'</h1>'+body+'</body></html>');manifest+='<item id="'+id+'" href="'+fn+'" media-type="application/xhtml+xml"/>';spine+='<itemref idref="'+id+'"/>';nav+='<li><a href="'+fn+'">'+esc(c.title)+'</a></li>'});op.file('nav.xhtml','<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Mục lục</title></head><body><nav epub:type="toc"><h1>'+esc(b.title)+'</h1><ol>'+nav+'</ol></nav></body></html>');manifest+='<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>';op.file('content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:'+uid()+'</dc:identifier><dc:title>'+esc(b.title)+'</dc:title><dc:language>vi</dc:language></metadata><manifest>'+manifest+'</manifest><spine>'+spine+'</spine></package>');download(safe(b.title)+'.epub',await z.generateAsync({type:'blob'}))}catch(e){alert('Xuất EPUB cần mạng. '+e.message)}}
+
+function chapterText(c){return (c.title||'')+'\n\n'+(c.text||'')}
+async function copyText(text){
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}
+ const x=document.createElement('textarea');x.value=text;x.style.position='fixed';x.style.opacity='0';document.body.append(x);x.select();const ok=document.execCommand('copy');x.remove();if(!ok)throw Error();return true}
+ catch(e){alert('Không sao chép được. Hãy thử lại trên Safari.');return false}
+}
+async function shareText(text,title){
+ if(navigator.share){try{await navigator.share({title:title||'Tủ Truyện',text});return}catch(e){if(e.name==='AbortError')return}}
+ if(await copyText(text))alert('Đã sao chép. Mở Ghi chú và dán nội dung nhé.');
+}
+function splitForCopy(chapters,limit=300000){
+ const parts=[];let current='';
+ for(const c of chapters){let block=chapterText(c);
+  while(block.length){const room=limit-current.length;
+   if(block.length<=room){current+=block+'\n\n';block=''}
+   else if(room>0){let cut=block.lastIndexOf('\n',room);if(cut<room*.6)cut=room;current+=block.slice(0,cut)+'\n';parts.push(current);current='';block=block.slice(cut).replace(/^\n+/,'')}
+   else{parts.push(current);current=''}
+  }
+ }
+ if(current.trim())parts.push(current);return parts.length?parts:[''];
+}
+function showCopyParts(chapters,title){
+ const parts=splitForCopy(chapters);let modal=$('copyModal');
+ if(!modal){modal=document.createElement('div');modal.id='copyModal';modal.className='modal hidden';modal.innerHTML='<div class="dialog"><h3 id="copyTitle"></h3><p class="small">Tối đa 300.000 ký tự mỗi phần.</p><div id="copyPartList"></div><button onclick="closeCopyParts()">Đóng</button></div>';document.body.append(modal)}
+ $('copyTitle').textContent=title+' · '+parts.length+' phần';const list=$('copyPartList');list.replaceChildren();
+ parts.forEach((part,i)=>{const row=document.createElement('div');row.className='panel';const label=document.createElement('div');label.textContent='Phần '+(i+1)+' · '+part.length.toLocaleString()+' ký tự';const cp=document.createElement('button');cp.textContent='Sao chép';cp.onclick=async()=>{if(await copyText(part))alert('Đã sao chép phần '+(i+1))};const sh=document.createElement('button');sh.textContent='Lưu vào Ghi chú';sh.onclick=()=>shareText(part,title+' · Phần '+(i+1));row.append(label,cp,sh);list.append(row)});
+ modal.classList.remove('hidden');
+}
+function closeCopyParts(){$('copyModal')?.classList.add('hidden')}
+function copyCurrentChapter(){const c=getChapter();if(c)showCopyParts([c],c.title)}
+function copyWholeBook(){const b=getBook();if(b)showCopyParts(b.chapters||[],b.title)}
+function copyChapterRange(){const b=getBook();if(!b)return;const n=b.chapters.length;const from=Number(prompt('Từ chương (1–'+n+')','1'));if(!Number.isInteger(from)||from<1||from>n)return;const to=Number(prompt('Đến chương ('+from+'–'+n+')',String(n)));if(!Number.isInteger(to)||to<from||to>n)return;showCopyParts(b.chapters.slice(from-1,to),b.title+' · Chương '+from+'–'+to)}
+function searchAllChapters(){
+ const b=getBook(),q=$('bookSearch')?.value.trim().toLocaleLowerCase('vi');const box=$('searchResults');if(!b||!box)return;box.replaceChildren();if(!q){box.classList.add('hidden');return}
+ let count=0;const results=[];
+ (b.chapters||[]).forEach((c,i)=>{const text=c.text||'',low=text.toLocaleLowerCase('vi');let pos=0;while((pos=low.indexOf(q,pos))!==-1){const start=Math.max(0,pos-65),end=Math.min(text.length,pos+q.length+100);results.push({c,i,pos,excerpt:(start?'…':'')+text.slice(start,end).replace(/\n/g,' ') +(end<text.length?'…':'')});pos+=Math.max(1,q.length);if(results.length>=250)break}});
+ count=results.length;const heading=document.createElement('div');heading.className='small';heading.textContent=count+' kết quả'+(count>=250?' (đã giới hạn 250)':'');box.append(heading);
+ results.forEach(r=>{const btn=document.createElement('button');btn.className='searchhit';const title=document.createElement('b');title.textContent=r.c.title;const excerpt=document.createElement('span');excerpt.textContent=r.excerpt;btn.append(title,excerpt);btn.onclick=()=>{openChapter(r.c.id);$('reader').dataset.search=q;highlightSearch(q)};box.append(btn)});box.classList.toggle('hidden',!count)
+}
+function highlightSearch(q){const el=$('reader'),text=el.textContent,low=text.toLocaleLowerCase('vi'),needle=q.toLocaleLowerCase('vi'),p=low.indexOf(needle);if(p>=0){const range=document.createRange(),walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let node,offset=0;while(node=walker.nextNode()){if(p>=offset&&p<offset+node.length){range.setStart(node,p-offset);range.setEnd(node,Math.min(node.length,p-offset+q.length));const sel=getSelection();sel.removeAllRanges();sel.addRange(range);break}offset+=node.length}}}
+
 function exportLibrary(){download('tu-truyen-backup.json',new Blob([JSON.stringify(books)],{type:'application/json'}))}
 function restoreLibrary(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{const a=JSON.parse(r.result);if(!Array.isArray(a))throw new Error();books=a;await persist();renderBooks();alert('Đã khôi phục thư viện thành công')}catch{alert('File sao lưu không hợp lệ hoặc không lưu được')}};r.readAsText(f)}
 window.addEventListener('DOMContentLoaded',()=>{fontSize=Number(localStorage.getItem('tuTruyenFont')||22);show('home');loadBooks();if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service worker:',err))});
