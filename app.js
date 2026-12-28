@@ -77,8 +77,10 @@ function splitForCopy(chapters,limit=300000){
 }
 function showCopyParts(chapters,title){
  const parts=splitForCopy(chapters);let modal=$('copyModal');
- if(!modal){modal=document.createElement('div');modal.id='copyModal';modal.className='modal hidden';modal.innerHTML='<div class="dialog"><h3 id="copyTitle"></h3><p class="small">Tối đa 300.000 ký tự mỗi phần.</p><div id="copyPartList"></div><button onclick="closeCopyParts()">Đóng</button></div>';document.body.append(modal)}
- $('copyTitle').textContent=title+' · '+parts.length+' phần';const list=$('copyPartList');list.replaceChildren();
+ if(!modal){modal=document.createElement('div');modal.id='copyModal';modal.className='modal hidden';modal.innerHTML='<div class="dialog"><h3 id="copyTitle"></h3><p class="small">Bạn có thể sao chép nguyên truyện hoặc từng phần (tối đa 300.000 ký tự/phần).</p><button id="copyWholeNow">Sao chép toàn bộ truyện</button><div id="copyPartList"></div><button onclick="closeCopyParts()">Đóng</button></div>';document.body.append(modal)}
+ $('copyTitle').textContent=title+' · '+parts.length+' phần';
+ const wholeBtn=$('copyWholeNow');wholeBtn.onclick=async()=>{const b=getBook();if(!b)return;if(await copyText(wholeBookText(b)))alert('Đã sao chép toàn bộ truyện')};
+ const list=$('copyPartList');list.replaceChildren();
  parts.forEach((part,i)=>{const row=document.createElement('div');row.className='panel';const label=document.createElement('div');label.textContent='Phần '+(i+1)+' · '+part.length.toLocaleString()+' ký tự';const cp=document.createElement('button');cp.textContent='Sao chép';cp.onclick=async()=>{if(await copyText(part))alert('Đã sao chép phần '+(i+1))};const sh=document.createElement('button');sh.textContent='Lưu vào Ghi chú';sh.onclick=()=>shareText(part,title+' · Phần '+(i+1));row.append(label,cp,sh);list.append(row)});
  modal.classList.remove('hidden');
 }
