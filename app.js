@@ -63,9 +63,10 @@ async function exportEpub(b){
   manifest+='<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>';
   op.file('content.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:'+uid()+'</dc:identifier><dc:title>'+esc(b.title)+'</dc:title><dc:language>vi</dc:language></metadata><manifest>'+manifest+'</manifest><spine>'+spine+'</spine></package>');
   const blob=await z.generateAsync({type:'blob',mimeType:'application/epub+zip'});
-  const url=URL.createObjectURL(new Blob([blob],{type:'application/epub+zip'}));
+  const epubFile=new File([blob],safe(b.title)+'.epub',{type:'application/epub+zip'});
+  const url=URL.createObjectURL(epubFile);
   const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.style.display='none';document.body.append(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),10*60*1000);
+  setTimeout(()=>URL.revokeObjectURL(url),30*60*1000);
  }catch(e){alert('Xuất EPUB bị lỗi: '+e.message)}
 }
 function chapterText(c){return (c.title||'')+'\n\n'+(c.text||'')}
