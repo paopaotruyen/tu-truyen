@@ -1,9 +1,1 @@
-{
-  "name": "Tủ Truyện",
-  "short_name": "Tủ Truyện",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#f4eee5",
-  "theme_color": "#8b5e46",
-  "icons": []
-}
+{"name":"Tủ Truyện","short_name":"Tủ Truyện","start_url":"./","display":"standalone","background_color":"#f5efe5","theme_color":"#f5efe5","lang":"vi","icons":[]}
