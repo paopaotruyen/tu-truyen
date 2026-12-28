@@ -107,6 +107,7 @@ async function saveWholeBookToNotes(){
  catch(e){if(e.name!=='AbortError')alert('Chưa mở được bảng chia sẻ. Bạn thử lại nhé.')}
 }
 async function copyWholeBookAll(){const b=getBook();if(b)await copyText(wholeBookText(b))}
+function copyWholeBookParts(){const b=getBook();if(b)showCopyParts(b.chapters||[],b.title)}
 function copyWholeBook(){
  const b=getBook();if(!b)return;
  let modal=$('copyChoiceModal');
