@@ -84,7 +84,25 @@ function showCopyParts(chapters,title){
 }
 function closeCopyParts(){$('copyModal')?.classList.add('hidden')}
 function copyCurrentChapter(){const c=getChapter();if(c)showCopyParts([c],c.title)}
-function copyWholeBook(){const b=getBook();if(b)showCopyParts(b.chapters||[],b.title)}
+function wholeBookText(b){return (b.title||'')+'\n\n'+(b.chapters||[]).map(c=>chapterText(c)).join('\n\n\n')}
+async function saveWholeBookToNotes(){
+ const b=getBook();if(!b)return;
+ const text=wholeBookText(b);
+ if(!navigator.share){alert('Trình duyệt này chưa hỗ trợ chuyển trực tiếp. Hãy mở bằng Safari trên iPhone.');return}
+ try{await navigator.share({title:b.title||'Tủ Truyện',text})}
+ catch(e){if(e.name!=='AbortError')alert('Chưa mở được bảng chia sẻ. Bạn thử lại nhé.')}
+}
+async function copyWholeBookAll(){const b=getBook();if(b)await copyText(wholeBookText(b))}
+function copyWholeBook(){
+ const b=getBook();if(!b)return;
+ let modal=$('copyChoiceModal');
+ if(!modal){modal=document.createElement('div');modal.id='copyChoiceModal';modal.className='modal hidden';modal.innerHTML='<div class="dialog"><h3>Sao chép truyện</h3><p>Chọn cách sao chép:</p><button id="copyAllBtn">Sao chép toàn bộ truyện</button><button id="copyChunksBtn">Chia phần (tối đa 300.000 ký tự/phần)</button><button onclick="closeCopyChoice()">Đóng</button></div>';document.body.append(modal);
+ $('copyAllBtn').onclick=()=>{closeCopyChoice();copyWholeBookAll()};
+ $('copyChunksBtn').onclick=()=>{closeCopyChoice();const book=getBook();if(book)showCopyParts(book.chapters||[],book.title)};
+ }
+ modal.classList.remove('hidden');
+}
+function closeCopyChoice(){$('copyChoiceModal')?.classList.add('hidden')}
 function copyChapterRange(){const b=getBook();if(!b)return;const n=b.chapters.length;const from=Number(prompt('Từ chương (1–'+n+')','1'));if(!Number.isInteger(from)||from<1||from>n)return;const to=Number(prompt('Đến chương ('+from+'–'+n+')',String(n)));if(!Number.isInteger(to)||to<from||to>n)return;showCopyParts(b.chapters.slice(from-1,to),b.title+' · Chương '+from+'–'+to)}
 function searchAllChapters(){
  const b=getBook(),q=$('bookSearch')?.value.trim().toLocaleLowerCase('vi');const box=$('searchResults');if(!b||!box)return;box.replaceChildren();if(!q){box.classList.add('hidden');return}
